@@ -1,2 +1,92 @@
-# APB-UVM-Verification
-APB4 register-bank verification with SystemVerilog and UVM; reconstructed project files
+# APB4 Protocol Verification using UVM
+
+An educational SystemVerilog project for verifying a small APB4 register-bank peripheral using a UVM transaction-level testbench. Includes a separate non-UVM HDL smoke test and a deterministic Python reference-vector generator.
+
+**Background:** APB protocol verification was previously completed during college coursework; the original files were not retained. This repository contains an AI-assisted reconstruction, not recovered original source.
+
+**Current reconstruction status:** Python reference-vector checks executed; RTL and UVM simulator execution pending. No HDL pass, waveform or functional coverage percentage is claimed.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  S[Sequence] --> Q[Sequencer]
+  Q --> D[Driver]
+  D --> I[APB interface]
+  I <--> RTL[Register-bank DUT]
+  I --> M[Monitor]
+  M --> SB[Scoreboard / reference memory]
+  M --> C[Functional coverage]
+  I --> A[Protocol assertions]
+```
+
+## Features
+
+- Eight 32-bit registers, 8-bit byte addressing, selective writes via PSTRB.
+- Zero to three wait cycles, error response for invalid or unaligned addresses.
+- UVM sequence, driver, monitor, active/passive agent, scoreboard, coverage and assertions.
+- Directed and randomized read/write transactions with readback.
+- Separate 1108-vector smoke bench including consecutive transactions without idle gaps.
+- Initial reset checks, bounded timeouts and repeatable seed.
+
+## File layout
+
+| File | Purpose |
+|---|---|
+| rtl/apb_regbank.sv | Synthesizable peripheral |
+| tb/apb_if.sv | Bus signals and protocol assertions |
+| tb/apb_pkg.sv | UVM transaction, sequence, components and test |
+| tb/top.sv | Clock/reset, interface, DUT and UVM startup |
+| tb/files.f | Compilation order |
+| smoke/tb_smoke.sv | Non-UVM self-checking vector-driven bench |
+| scripts/generate_vectors.py | Deterministic vector generator and reference-model check |
+| scripts/run_smoke.sh | Icarus Verilog smoke runner |
+| scripts/run_uvm.sh | Questa / VCS / Xcelium UVM runner |
+| docs/verification-plan.md | DUT contract, test matrix, limitations |
+| docs/learning-guide.md | Hands-on exercises and interview preparation |
+| results/reference_summary.csv | Actual Python vector distribution (not RTL coverage) |
+| tests/vectors.txt | Expected responses for smoke test |
+
+## Reproduce
+
+On Windows use WSL or Git Bash with the necessary tools installed. All commands run from the repository root.
+
+### Python reference model (standard library only)
+
+```sh
+python3 scripts/generate_vectors.py
+```
+
+### HDL smoke test (free Icarus Verilog)
+
+```sh
+bash scripts/run_smoke.sh
+```
+
+Expected on a successful real simulation: `SMOKE PASS, 1108 transactions`. Open `results/smoke.vcd` in GTKWave. Generated simulator outputs are ignored by Git; save selected evidence intentionally.
+
+### Full UVM regression
+
+Requires a SystemVerilog simulator supporting UVM 1.2, constrained randomization, covergroups and concurrent assertions. A simulator supporting plain SystemVerilog alone is not sufficient.
+
+```sh
+# Questa with a local UVM 1.2 source installation
+export UVM_HOME=/path/to/uvm-1.2
+SEED=20261218 bash scripts/run_uvm.sh questa
+# Or VCS / Xcelium with UVM support
+SEED=20261218 bash scripts/run_uvm.sh vcs
+SEED=20261218 bash scripts/run_uvm.sh xrun
+```
+
+Runner syntax assumes typical simulator installations; adapt to installed version and licenses. For limited free access, use an online UVM-capable simulator only if allowed by its terms and account requirements. Do not redistribute proprietary tools or UVM libraries.
+
+## Results and limitations
+
+The local development environment did not have an HDL/UVM simulator installed. The Python reference model and vector checks were executed, but compilation, assertions, HDL smoke, UVM scoreboard and measured functional coverage still require simulation. See the verification plan before claiming project completion.
+
+## References
+
+- [Arm AMBA APB Protocol Specification (IHI 0024)](https://documentation-service.arm.com/static/63fe2c1356ea36189d4e79f3)
+- [Accellera UVM 1.2 User Guide](https://www.accellera.org/images/downloads/standards/uvm/uvm_users_guide_1.2.pdf)
+
+Original educational RTL and testbench drafted with AI assistance. Review, run and extend them to build independent understanding.

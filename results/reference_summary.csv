@@ -1,0 +1,9 @@
+category,count
+transactions,1108
+reads,558
+writes,550
+invalid,323
+wait_0,527
+wait_1,168
+wait_2,190
+wait_3,223

@@ -1,0 +1,3 @@
+PASS: 1108 reference vectors; byte-array and bit-mask models agree.
+All 16 write strobes, 4 wait lengths, and read/write x legal/illegal covered in vector set.
+This is reference-model testing, not RTL or UVM simulation.

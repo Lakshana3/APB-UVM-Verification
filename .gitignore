@@ -1,0 +1,13 @@
+work/
+build/
+obj_dir/
+xcelium.d/
+simv*
+csrc/
+*.vcd
+*.wlf
+*.vpd
+*.fsdb
+*.log
+transcript
+__pycache__/

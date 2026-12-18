@@ -1,0 +1,34 @@
+# Verification plan
+
+## DUT contract
+
+32-bit data, 8-bit byte address, 8 aligned read/write words (0x00 through 0x1C). Reset clears all words. PSTRB selects four bytes; zero strobe is a no-op. PPROT is present but ignored. Each valid access stalls for (address / 4) mod 4 cycles. Invalid/unaligned requests complete with PSLVERR and do not modify any word. This is a DUT-specific policy, not a requirement of every APB peripheral.
+
+## APB timing
+
+| Phase | PSEL | PENABLE | PREADY | Meaning |
+|---|---:|---:|---:|---|
+| Idle | 0 | 0 | don't care | No request |
+| Setup | 1 | 0 | ignored | Address and write controls valid |
+| Access/stall | 1 | 1 | 0 | Hold controls |
+| Access/complete | 1 | 1 | 1 | Sample data/error on rising clock |
+| Next setup | 1 | 0 | ignored | Back-to-back transaction |
+
+## Tests and evidence
+
+| Requirement | Stimulus | Checker |
+|---|---|---|
+| Reset values | Read all 8 words immediately after reset | Scoreboard / vector expected data |
+| Full write/read | Write then read each address | Reference model |
+| Partial write | All 16 masks at 0x0c with readback | Bit mask / byte-array prediction |
+| Wait states | All valid addresses | Monitor count vs address-derived expectation |
+| Error completion | Unaligned 0x01, out-of-range 0x20 and 0xff | Error flag and no state change |
+| Back-to-back | Smoke bench holds PSEL while lowering PENABLE for new SETUP | Read data + wait checks |
+| Random stress | 250 UVM random requests; 1040 independently generated smoke vectors | Scoreboard, assertions, functional coverage |
+| Final memory audit | Read each word | Scoreboard |
+
+UVM: 318 transactions expected. Smoke: 1108 vectors expected. A pass requires actual simulator execution, zero UVM errors/fatals, no protocol assertion failures, and correct scoreboard completion count. Record seed, simulator/version, coverage, transcript and waveform. Never substitute reference-model coverage for simulator-observed coverage.
+
+## Not in scope
+
+Multi-slave decode, APB5 user/wakeup signals, protection access enforcement, mid-transfer reset, faults/negative protocol injection, formal proofs, UVM RAL and code-coverage closure. These are suitable extension exercises.
