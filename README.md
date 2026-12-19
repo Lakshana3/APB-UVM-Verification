@@ -4,7 +4,7 @@ An educational SystemVerilog project for verifying a small APB4 register-bank pe
 
 **Background:** APB protocol verification was previously completed during college coursework; the original files were not retained. This repository contains an AI-assisted reconstruction, not recovered original source.
 
-**Current reconstruction status:** Python reference-vector checks executed; RTL and UVM simulator execution pending. No HDL pass, waveform or functional coverage percentage is claimed.
+**Verified on 19 December 2026:** RTL smoke regression passed; class-based UVM regression passed with Verilator 5.055 and Accellera UVM 2020.3.1 (seed 42): 318 transactions; 100.00% defined functional coverage, zero UVM errors and zero UVM fatals. See [verified UVM results and CI log](results/uvm-pass-2026-12-19.md) and [RTL smoke evidence](results/rtl-smoke-2026-12-19.md). Functional coverage is limited to the defined covergroups, not exhaustive proof or code coverage. This repository is a learning reconstruction of prior academic work.
 
 ## Architecture
 
@@ -82,7 +82,7 @@ Runner syntax assumes typical simulator installations; adapt to installed versio
 
 ## Results and limitations
 
-The local development environment did not have an HDL/UVM simulator installed. The Python reference model and vector checks were executed, but compilation, assertions, HDL smoke, UVM scoreboard and measured functional coverage still require simulation. See the verification plan before claiming project completion.
+The original local development environment lacked an HDL/UVM simulator. Subsequent private GitHub Actions runs executed the RTL smoke test and full class-based UVM regression successfully; see the linked results above. Review the verification plan and scope before sharing publicly.
 
 ## References
 
