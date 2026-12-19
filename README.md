@@ -90,3 +90,8 @@ The original local development environment lacked an HDL/UVM simulator. Subseque
 - [Accellera UVM 1.2 User Guide](https://www.accellera.org/images/downloads/standards/uvm/uvm_users_guide_1.2.pdf)
 
 Original educational RTL and testbench drafted with AI assistance. Review, run and extend them to build independent understanding.
+
+
+## Additional RTL corner regression (19 December 2026)
+Extra directed RTL regression passes reset asserted during a stalled write, reset readback of all eight registers, and byte-strobe write/read after recovery (12 completed transfers).
+[Actual passing GitHub Actions run](https://github.com/Lakshana3/APB-UVM-Verification/actions/runs/50462814616). Tested commit `22c414bf4ac80b6db9f4e9c6a47e5beda9a70227`. The prior class-based UVM design/testbench source is unchanged.
