@@ -1,0 +1,21 @@
+name: APB RTL smoke test
+on:
+  push:
+    paths:
+      - 'rtl/**'
+      - 'smoke/**'
+      - 'scripts/run_smoke.sh'
+      - '.github/workflows/rtl-smoke.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Icarus Verilog
+        run: sudo apt-get update && sudo apt-get install -y iverilog
+      - name: Check RTL against reference vectors
+        run: bash scripts/run_smoke.sh
