@@ -1,0 +1,19 @@
+name: APB reset corner RTL regression
+on:
+  push:
+    paths: ['rtl/**', 'smoke/tb_reset_corner.sv', '.github/workflows/apb-reset.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: sudo apt-get update && sudo apt-get install -y iverilog
+      - run: |
+          iverilog -g2012 -s tb_reset_corner -o /tmp/apb rtl/apb_regbank.sv smoke/tb_reset_corner.sv
+          vvp /tmp/apb
