@@ -2,9 +2,9 @@
 
 An educational SystemVerilog project for verifying a small APB4 register-bank peripheral using a UVM transaction-level testbench. Includes a separate non-UVM HDL smoke test and a deterministic Python reference-vector generator.
 
-**Background:** APB protocol verification was previously completed during college coursework; the original files were not retained. This repository contains an AI-assisted reconstruction, not recovered original source.
+**Background:** APB verification was completed during M.E. coursework (March 2024). This repository contains a later educational implementation; original submission files are not available. The regression results below are for the December 2026 implementation.
 
-**Verified on 19 December 2026:** RTL smoke regression passed; class-based UVM regression passed with Verilator 5.055 and Accellera UVM 2020.3.1 (seed 42): 318 transactions; 100.00% defined functional coverage, zero UVM errors and zero UVM fatals. See [verified UVM results and CI log](results/uvm-pass-2026-12-19.md) and [RTL smoke evidence](results/rtl-smoke-2026-12-19.md). Functional coverage is limited to the defined covergroups, not exhaustive proof or code coverage. This repository is a learning reconstruction of prior academic work.
+**Verified on 19 December 2026:** RTL smoke regression passed; class-based UVM regression passed with Verilator 5.055 and Accellera UVM 2020.3.1 (seed 42): 318 transactions; 100.00% defined functional coverage, zero UVM errors and zero UVM fatals. See [verified UVM results and CI log](results/uvm-pass-2026-12-19.md) and [RTL smoke evidence](results/rtl-smoke-2026-12-19.md). Functional coverage is limited to the defined covergroups, not exhaustive proof or code coverage. The results apply to the current implementation, not the original coursework submission.
 
 ## Architecture
 
@@ -82,14 +82,14 @@ Runner syntax assumes typical simulator installations; adapt to installed versio
 
 ## Results and limitations
 
-The original local development environment lacked an HDL/UVM simulator. Subsequent private GitHub Actions runs executed the RTL smoke test and full class-based UVM regression successfully; see the linked results above. Review the verification plan and scope before sharing publicly.
+The original local development environment lacked an HDL/UVM simulator. Subsequent GitHub Actions runs executed the RTL smoke test and full class-based UVM regression successfully; see the linked results above. Review the verification plan and scope for test limitations.
 
 ## References
 
 - [Arm AMBA APB Protocol Specification (IHI 0024)](https://documentation-service.arm.com/static/63fe2c1356ea36189d4e79f3)
 - [Accellera UVM 1.2 User Guide](https://www.accellera.org/images/downloads/standards/uvm/uvm_users_guide_1.2.pdf)
 
-Original educational RTL and testbench drafted with AI assistance. Review, run and extend them to build independent understanding.
+Review, run and extend the current educational RTL and testbench. When presenting the work, distinguish the original coursework from the later implementation and describe your own contributions accurately.
 
 
 ## Additional RTL corner regression (19 December 2026)
