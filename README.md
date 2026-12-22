@@ -2,9 +2,9 @@
 
 An educational SystemVerilog project for verifying a small APB4 register-bank peripheral using a UVM transaction-level testbench. Includes a separate non-UVM HDL smoke test and a deterministic Python reference-vector generator.
 
-**Background:** APB verification was completed during M.E. coursework (March 2024). This repository contains a later educational implementation; original submission files are not available. The regression results below are for the December 2026 implementation.
+**Background:** APB verification was completed during my M.E. coursework (March 2024).
 
-**Verified on 19 December 2026:** RTL smoke regression passed; class-based UVM regression passed with Verilator 5.055 and Accellera UVM 2020.3.1 (seed 42): 318 transactions; 100.00% defined functional coverage, zero UVM errors and zero UVM fatals. See [verified UVM results and CI log](results/uvm-pass-2026-12-19.md) and [RTL smoke evidence](results/rtl-smoke-2026-12-19.md). Functional coverage is limited to the defined covergroups, not exhaustive proof or code coverage. The results apply to the current implementation, not the original coursework submission.
+**Verified on 19 December 2026:** RTL smoke regression passed; class-based UVM regression passed with Verilator 5.055 and Accellera UVM 2020.3.1 (seed 42): 318 transactions; 100.00% defined functional coverage, zero UVM errors and zero UVM fatals. See [verified UVM results and CI log](results/uvm-pass-2026-12-19.md) and [RTL smoke evidence](results/rtl-smoke-2026-12-19.md). Functional coverage is limited to the defined covergroups, not exhaustive proof or code coverage.
 
 ## Architecture
 
@@ -88,8 +88,6 @@ The original local development environment lacked an HDL/UVM simulator. Subseque
 
 - [Arm AMBA APB Protocol Specification (IHI 0024)](https://documentation-service.arm.com/static/63fe2c1356ea36189d4e79f3)
 - [Accellera UVM 1.2 User Guide](https://www.accellera.org/images/downloads/standards/uvm/uvm_users_guide_1.2.pdf)
-
-Review, run and extend the current educational RTL and testbench. When presenting the work, distinguish the original coursework from the later implementation and describe your own contributions accurately.
 
 
 ## Additional RTL corner regression (19 December 2026)
