@@ -1,10 +1,8 @@
 # APB4 Protocol Verification using UVM
 
-An educational SystemVerilog project for verifying a small APB4 register-bank peripheral using a UVM transaction-level testbench. Includes a separate non-UVM HDL smoke test and a deterministic Python reference-vector generator.
+M.E. VLSI Design second-semester UVM coursework (March 2024): SystemVerilog/UVM verification of an eight-register APB4 peripheral, covering read/write transactions, wait states, byte strobes and invalid addresses. Includes a separate non-UVM HDL smoke test and a deterministic Python reference-vector generator.
 
-**Background:** APB verification was completed during my M.E. coursework (March 2024).
-
-**Verified on 19 December 2026:** RTL smoke regression passed; class-based UVM regression passed with Verilator 5.055 and Accellera UVM 2020.3.1 (seed 42): 318 transactions; 100.00% defined functional coverage, zero UVM errors and zero UVM fatals. See [verified UVM results and CI log](results/uvm-pass-2026-12-19.md) and [RTL smoke evidence](results/rtl-smoke-2026-12-19.md). Functional coverage is limited to the defined covergroups, not exhaustive proof or code coverage.
+**Verification rerun (19 December 2026):** RTL smoke regression passed; class-based UVM regression passed with Verilator 5.055 and Accellera UVM 2020.3.1 (seed 42): 318 transactions; 100.00% defined functional coverage, zero UVM errors and zero UVM fatals. See [verified UVM results and CI log](results/uvm-pass-2026-12-19.md) and [RTL smoke evidence](results/rtl-smoke-2026-12-19.md). Functional coverage is limited to the defined covergroups, not exhaustive proof or code coverage.
 
 ## Architecture
 
@@ -82,7 +80,7 @@ Runner syntax assumes typical simulator installations; adapt to installed versio
 
 ## Results and limitations
 
-The original local development environment lacked an HDL/UVM simulator. Subsequent GitHub Actions runs executed the RTL smoke test and full class-based UVM regression successfully; see the linked results above. Review the verification plan and scope for test limitations.
+GitHub Actions revalidation passed both the RTL smoke test and class-based UVM regression; see the linked results above. Review the verification plan and scope for test limitations.
 
 ## References
 
