@@ -8,4 +8,4 @@
 6. Introduce one deliberate bug locally (write all bytes regardless of strobes), check that the scoreboard fails, then revert it. Do not commit the broken DUT to main.
 7. Add your own test for reset during an active access and extend the scoreboard/driver reset behavior. Commit your changes and observations.
 
-Interview explanation: this is an educational register-bank DUT, not a commercial APB VIP. Describe the original coursework and later implementation separately, including the parts you personally ran, modified and understand. Attribute contributions accurately and never present unrun results as completed work.
+Interview explanation: this is an educational register-bank DUT, not a commercial APB VIP. Describe the 2024 M.E. second-semester coursework and its technical scope; distinguish the dated verification reruns from the academic project date. Explain the parts you personally designed, verified and understand. Attribute contributions accurately and never present unrun results as completed work.
