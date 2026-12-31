@@ -7,6 +7,8 @@ package apb_pkg;
     rand bit wr;
     rand bit [31:0] data;
     rand bit [3:0] strb;
+    bit [2:0] prot; // Directed protection attribute, accepted but ignored by this DUT.
+    bit reset;
     logic [31:0] rdata;
     logic error;
     int unsigned waits;
@@ -19,11 +21,15 @@ package apb_pkg;
   class apb_sequence extends uvm_sequence #(apb_item);
     `uvm_object_utils(apb_sequence)
     function new(string name="apb_sequence"); super.new(name); endfunction
-    task send(bit wr, bit[7:0] addr, bit[31:0] data=0, bit[3:0] strb=0);
+    task send(bit wr, bit[7:0] addr, bit[31:0] data=0, bit[3:0] strb=0, bit[2:0] prot=0);
       apb_item req=apb_item::type_id::create("directed");
       start_item(req);
-      req.wr=wr; req.addr=addr; req.data=data; req.strb=wr?strb:0;
+      req.wr=wr; req.addr=addr; req.data=data; req.strb=wr?strb:0; req.prot=prot;
       finish_item(req);
+    endtask
+    task reset_bus();
+      apb_item req=apb_item::type_id::create("reset_bus");
+      start_item(req); req.reset=1; finish_item(req);
     endtask
     task body();
       apb_item req;
@@ -56,6 +62,19 @@ package apb_pkg;
         finish_item(req);
       end
       for(int i=0;i<8;i++) send(0,8'(4*i));
+      // PPROT is an ignored attribute in this peripheral: every value must
+      // leave legal write/read behavior and wait length unchanged.
+      for(int p=0;p<8;p++) begin
+        send(1,8'h0c,32'hCAFE0000+p,4'hf,3'(p));
+        send(0,8'h0c,0,0,3'(p));
+      end
+      // Populate and verify every register before reasserting reset.
+      for(int i=0;i<8;i++) begin
+        send(1,8'(4*i),32'hFEDCBA90+i,4'hf);
+        send(0,8'(4*i));
+      end
+      reset_bus();
+      for(int i=0;i<8;i++) send(0,8'(4*i));
     endtask
   endclass
 
@@ -75,6 +94,7 @@ package apb_pkg;
     task run_phase(uvm_phase phase);
       apb_item req;
       int cycles;
+      vif.reset_req=0;
       idle();
       wait(vif.PRESETn === 1'b1);
       forever begin
@@ -84,8 +104,16 @@ package apb_pkg;
         req=null;
         seq_item_port.try_next_item(req);
         if(req==null) continue;
+        if(req.reset) begin
+          // No bus transfer is outstanding: assert reset for three cycles.
+          vif.reset_req=1;
+          repeat(3) @(negedge vif.PCLK);
+          vif.reset_req=0;
+          seq_item_port.item_done();
+          continue;
+        end
         vif.PSEL=1; vif.PENABLE=0; vif.PWRITE=req.wr;
-        vif.PADDR=req.addr; vif.PWDATA=req.data; vif.PSTRB=req.strb;
+        vif.PADDR=req.addr; vif.PWDATA=req.data; vif.PSTRB=req.strb; vif.PPROT=req.prot;
         @(negedge vif.PCLK); vif.PENABLE=1;
         cycles=0;
         do begin
@@ -116,14 +144,25 @@ package apb_pkg;
     task run_phase(uvm_phase phase);
       apb_item t;
       int stalls=0;
+      bit in_reset=0;
       forever begin
         @(posedge vif.PCLK);
-        if(!vif.PRESETn || (vif.PSEL && !vif.PENABLE)) stalls=0;
+        if(!vif.PRESETn) begin
+          stalls=0;
+          if(!in_reset) begin
+            t=apb_item::type_id::create("observed_reset");
+            t.reset=1; ap.write(t);
+          end
+          in_reset=1;
+          continue;
+        end
+        in_reset=0;
+        if(vif.PSEL && !vif.PENABLE) stalls=0;
         else if(vif.PSEL && vif.PENABLE) begin
           if(vif.PREADY === 1'b1) begin
             t=apb_item::type_id::create("observed");
             t.addr=vif.PADDR; t.wr=vif.PWRITE; t.data=vif.PWDATA;
-            t.strb=vif.PSTRB; t.rdata=vif.PRDATA; t.error=vif.PSLVERR;
+            t.strb=vif.PSTRB; t.prot=vif.PPROT; t.rdata=vif.PRDATA; t.error=vif.PSLVERR;
             t.waits=stalls; ap.write(t); stalls=0;
           end else stalls++;
         end
@@ -154,11 +193,16 @@ package apb_pkg;
   class apb_scoreboard extends uvm_subscriber #(apb_item);
     `uvm_component_utils(apb_scoreboard)
     bit [31:0] refmem[8];
-    int unsigned checked;
+    int unsigned checked, resets;
     function new(string name,uvm_component parent); super.new(name,parent); endfunction
     function void write(apb_item t);
       bit valid_addr;
       int idx, expected_waits;
+      if(t.reset) begin
+        foreach(refmem[i]) refmem[i]=0;
+        resets++;
+        return;
+      end
       valid_addr=(t.addr<32 && (t.addr%4)==0);
       idx=int'(t.addr)/4;
       expected_waits=valid_addr ? (idx % 4) : 0;
@@ -180,11 +224,12 @@ package apb_pkg;
       // Read data on an error is not compared (APB does not require a value).
     endfunction
     function void check_phase(uvm_phase phase);
-      if(checked!=679)
-        `uvm_error("COUNT",$sformatf("Expected 679 completions, observed %0d",checked))
+      if(checked!=719)
+        `uvm_error("COUNT",$sformatf("Expected 719 completions, observed %0d",checked))
+      if(resets!=2) `uvm_error("RESET_COUNT",$sformatf("Expected 2 reset assertions, observed %0d",resets))
     endfunction
     function void report_phase(uvm_phase phase);
-      `uvm_info("SCOREBOARD",$sformatf("Observed %0d completed transactions",checked),UVM_LOW)
+      `uvm_info("SCOREBOARD",$sformatf("Observed %0d completed transactions, reset assertions=%0d",checked,resets),UVM_LOW)
     endfunction
   endclass
 
@@ -196,6 +241,7 @@ package apb_pkg;
     bit [127:0] reg_mask_hits;
     bit [7:0] wait_dir_hits;
     bit [1:0] response_hits;
+    bit [15:0] protection_dir_hits;
     covergroup cg with function sample(bit wr, int addr_class, bit[3:0] strb,
                                        int unsigned waits, bit error);
       option.per_instance=1;
@@ -218,6 +264,7 @@ package apb_pkg;
     function new(string name,uvm_component parent); super.new(name,parent); cg=new(); cg_masks=new(); endfunction
     function void write(apb_item t);
       int addr_class;
+      if(t.reset) return;
       if(t.addr>=32) addr_class=9;
       else if(t.addr%4!=0) addr_class=8;
       else addr_class=int'(t.addr)/4;
@@ -231,11 +278,12 @@ package apb_pkg;
       end
       if(t.waits<=3) wait_dir_hits[t.waits*2+int'(t.wr)]=1;
       response_hits[t.error]=1;
+      if(addr_class<8) protection_dir_hits[int'(t.prot)*2+int'(t.wr)]=1;
     endfunction
     function void report_phase(uvm_phase phase);
       `uvm_info("COVERAGE",$sformatf("Functional coverage=%0.2f%% register-mask coverage=%0.2f%%",cg.get_inst_coverage(),cg_masks.get_inst_coverage()),UVM_LOW)
-      `uvm_info("COVERAGE_CLOSURE",$sformatf("address_direction=%0d/20 register_strobe=%0d/128 wait_direction=%0d/8 responses=%0d/2",$countones(addr_dir_hits),$countones(reg_mask_hits),$countones(wait_dir_hits),$countones(response_hits)),UVM_LOW)
-      if(!((&addr_dir_hits) && (&reg_mask_hits) && (&wait_dir_hits) && (&response_hits))) begin
+      `uvm_info("COVERAGE_CLOSURE",$sformatf("address_direction=%0d/20 register_strobe=%0d/128 wait_direction=%0d/8 responses=%0d/2 protection_direction=%0d/16",$countones(addr_dir_hits),$countones(reg_mask_hits),$countones(wait_dir_hits),$countones(response_hits),$countones(protection_dir_hits)),UVM_LOW)
+      if(!((&addr_dir_hits) && (&reg_mask_hits) && (&wait_dir_hits) && (&response_hits) && (&protection_dir_hits))) begin
         for(int a=0;a<10;a++) for(int d=0;d<2;d++)
           if(!addr_dir_hits[a*2+d]) `uvm_info("COVERAGE_HOLE",$sformatf("address class=%0d wr=%0d",a,d),UVM_LOW)
         for(int a=0;a<8;a++) for(int m=0;m<16;m++)
@@ -243,6 +291,8 @@ package apb_pkg;
         for(int w=0;w<4;w++) for(int d=0;d<2;d++)
           if(!wait_dir_hits[w*2+d]) `uvm_info("COVERAGE_HOLE",$sformatf("waits=%0d wr=%0d",w,d),UVM_LOW)
         for(int e=0;e<2;e++) if(!response_hits[e]) `uvm_info("COVERAGE_HOLE",$sformatf("PSLVERR=%0d",e),UVM_LOW)
+        for(int p=0;p<8;p++) for(int d=0;d<2;d++)
+          if(!protection_dir_hits[p*2+d]) `uvm_info("COVERAGE_HOLE",$sformatf("PPROT=%0d wr=%0d",p,d),UVM_LOW)
         `uvm_error("COVERAGE","APB coverage closure failed")
       end
     endfunction

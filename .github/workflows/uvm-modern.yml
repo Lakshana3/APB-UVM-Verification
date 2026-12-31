@@ -37,8 +37,8 @@ jobs:
             grep -Eq 'UVM_ERROR[[:space:]]*:[[:space:]]*0([[:space:]]|$)' "$log"
             grep -Eq 'UVM_FATAL[[:space:]]*:[[:space:]]*0([[:space:]]|$)' "$log"
             grep -E 'Functional coverage=100\.?0*% register-mask coverage=100\.?0*%' "$log"
-            grep -E 'address_direction=20/20 register_strobe=128/128 wait_direction=8/8 responses=2/2' "$log"
-            grep -F 'Observed 679 completed transactions' "$log"
+            grep -E 'address_direction=20/20 register_strobe=128/128 wait_direction=8/8 responses=2/2 protection_direction=16/16' "$log"
+            grep -F 'Observed 719 completed transactions, reset assertions=2' "$log"
           done
       - name: Merge and report RTL-only coverage points
         run: |
