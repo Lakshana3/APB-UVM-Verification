@@ -20,7 +20,7 @@
 |---|---|---|
 | Reset values | Read all 8 words immediately after reset | Scoreboard / vector expected data |
 | Full write/read | Write then read each address | Reference model |
-| Partial write | All 16 masks at 0x0c with readback | Bit mask / byte-array prediction |
+| Partial write | Baseline: all 16 masks at 0x0c; expanded: all 16 masks at every register with readback | Bit mask / byte-array prediction |
 | Wait states | All valid addresses | Monitor count vs address-derived expectation |
 | Error completion | Unaligned 0x01, out-of-range 0x20 and 0xff | Error flag and no state change |
 | Back-to-back | Smoke bench holds PSEL while lowering PENABLE for new SETUP | Read data + wait checks |
@@ -58,3 +58,5 @@ Reset during a stalled transfer remains covered by the separate RTL corner test,
 not this UVM coverage model. Protection enforcement, multi-slave decode and
 RTL code coverage are not claimed. Results for this expanded regression must
 come from actual simulation.
+
+**Measured result:** both seeds achieved closure. See the [31 December regression evidence](../results/functional-coverage-2026-12-31.md).

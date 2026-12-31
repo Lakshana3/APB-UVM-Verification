@@ -91,3 +91,6 @@ GitHub Actions revalidation passed both the RTL smoke test and class-based UVM r
 ## Additional RTL corner regression (19 December 2026)
 Extra directed RTL regression passes reset asserted during a stalled write, reset readback of all eight registers, and byte-strobe write/read after recovery (12 completed transfers).
 [Actual passing GitHub Actions run](https://github.com/Lakshana3/APB-UVM-Verification/actions/runs/50462814616). Tested commit `22c414bf4ac80b6db9f4e9c6a47e5beda9a70227`. The prior class-based UVM design/testbench source is unchanged.
+
+## Expanded UVM functional coverage (31 December 2026)
+Both seeds completed 679 scoreboard-observed bus transfers; all 20 address-class × direction, 128 register × strobe mask, 8 wait × direction and 2 response bins were covered. Both seeds (42 and 20261231) passed with 100.00% defined functional coverage, all required explicit bins hit, zero UVM errors and zero UVM fatals. See the [verified coverage report](results/functional-coverage-2026-12-31.md), [coverage plan](docs/verification-plan.md) and [actual CI run](https://github.com/Lakshana3/APB-UVM-Verification/actions/runs/52920474707). Coverage is scoped to the defined functional model; it is not RTL code coverage or exhaustive proof.
