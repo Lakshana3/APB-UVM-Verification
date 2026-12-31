@@ -33,15 +33,22 @@ package apb_pkg;
         send(1,8'(4*i),32'h12340000+i,4'hf);
         send(0,8'(4*i));
       end
-      // Every byte-enable mask, including no-op; read-after-write.
-      for(int m=0;m<16;m++) begin
-        send(1,8'h0c,32'hA5B6C7D8 ^ m,4'(m));
-        send(0,8'h0c);
+      // Cross every register with every mask. Set a known baseline first,
+      // then invert every byte so masked writes visibly change only selected lanes.
+      for(int i=0;i<8;i++) begin
+        for(int m=0;m<16;m++) begin
+          send(1,8'(4*i),32'hA5B6C7D8,4'hf);
+          send(1,8'(4*i),32'h5A493827,4'(m));
+          send(0,8'(4*i));
+        end
       end
       send(1,8'h01,32'hdeadbeef,4'hf);
+      send(0,8'h01);
       send(0,8'h00);
       send(0,8'h20);
       send(1,8'hff,32'hffffffff,4'hf);
+      // Audit all legal words before random writes can hide side effects.
+      for(int i=0;i<8;i++) send(0,8'(4*i));
       for(int i=0;i<250;i++) begin
         req=apb_item::type_id::create("random_item");
         start_item(req);
@@ -173,8 +180,8 @@ package apb_pkg;
       // Read data on an error is not compared (APB does not require a value).
     endfunction
     function void check_phase(uvm_phase phase);
-      if(checked!=318)
-        `uvm_error("COUNT",$sformatf("Expected 318 completions, observed %0d",checked))
+      if(checked!=679)
+        `uvm_error("COUNT",$sformatf("Expected 679 completions, observed %0d",checked))
     endfunction
     function void report_phase(uvm_phase phase);
       `uvm_info("SCOREBOARD",$sformatf("Observed %0d completed transactions",checked),UVM_LOW)
@@ -183,21 +190,61 @@ package apb_pkg;
 
   class apb_coverage extends uvm_subscriber #(apb_item);
     `uvm_component_utils(apb_coverage)
-    covergroup cg with function sample(bit wr, bit valid_addr, bit[3:0] strb,
+    // Address class 0..7 = legal words, 8 = unaligned in range,
+    // 9 = out of range (irrespective of alignment).
+    bit [19:0] addr_dir_hits;
+    bit [127:0] reg_mask_hits;
+    bit [7:0] wait_dir_hits;
+    bit [1:0] response_hits;
+    covergroup cg with function sample(bit wr, int addr_class, bit[3:0] strb,
                                        int unsigned waits, bit error);
+      option.per_instance=1;
       cp_direction: coverpoint wr;
-      cp_valid: coverpoint valid_addr;
+      cp_addr_class: coverpoint addr_class {
+        bins words[]={[0:7]};bins unaligned={8};bins out_of_range={9};
+      }
       cp_error: coverpoint error;
       cp_wait: coverpoint waits { bins lengths[]={0,1,2,3}; illegal_bins others=default; }
-      cp_strb: coverpoint strb iff(wr && valid_addr) { bins masks[]={[0:15]}; }
-      cx_direction_valid: cross cp_direction,cp_valid;
+      cx_direction_addr: cross cp_direction,cp_addr_class;
+      cx_direction_wait: cross cp_direction,cp_wait;
     endgroup
-    function new(string name,uvm_component parent); super.new(name,parent); cg=new(); endfunction
+    // Sample this cross exclusively for completed legal writes.
+    covergroup cg_masks with function sample(int reg_index,bit [3:0] strb);
+      option.per_instance=1;
+      cp_register: coverpoint reg_index {bins regs[]={[0:7]};}
+      cp_strb: coverpoint strb {bins masks[]={[0:15]};}
+      cx_register_mask: cross cp_register,cp_strb;
+    endgroup
+    function new(string name,uvm_component parent); super.new(name,parent); cg=new(); cg_masks=new(); endfunction
     function void write(apb_item t);
-      cg.sample(t.wr,(t.addr<32 && t.addr%4==0),t.strb,t.waits,t.error);
+      int addr_class;
+      if(t.addr>=32) addr_class=9;
+      else if(t.addr%4!=0) addr_class=8;
+      else addr_class=int'(t.addr)/4;
+      // The monitor publishes only completed bus transfers; scoreboard checks
+      // response, wait length and memory behavior independently.
+      if(t.error !== (addr_class>=8) || t.waits !== (addr_class<8 ? addr_class%4 : 0)) return;
+      cg.sample(t.wr,addr_class,t.strb,t.waits,t.error);
+      addr_dir_hits[addr_class*2+int'(t.wr)]=1;
+      if(t.wr && addr_class<8) begin
+        reg_mask_hits[addr_class*16+int'(t.strb)]=1;cg_masks.sample(addr_class,t.strb);
+      end
+      if(t.waits<=3) wait_dir_hits[t.waits*2+int'(t.wr)]=1;
+      response_hits[t.error]=1;
     endfunction
     function void report_phase(uvm_phase phase);
-      `uvm_info("COVERAGE",$sformatf("Functional coverage=%0.2f%%",cg.get_inst_coverage()),UVM_LOW)
+      `uvm_info("COVERAGE",$sformatf("Functional coverage=%0.2f%% register-mask coverage=%0.2f%%",cg.get_inst_coverage(),cg_masks.get_inst_coverage()),UVM_LOW)
+      `uvm_info("COVERAGE_CLOSURE",$sformatf("address_direction=%0d/20 register_strobe=%0d/128 wait_direction=%0d/8 responses=%0d/2",$countones(addr_dir_hits),$countones(reg_mask_hits),$countones(wait_dir_hits),$countones(response_hits)),UVM_LOW)
+      if(!((&addr_dir_hits) && (&reg_mask_hits) && (&wait_dir_hits) && (&response_hits))) begin
+        for(int a=0;a<10;a++) for(int d=0;d<2;d++)
+          if(!addr_dir_hits[a*2+d]) `uvm_info("COVERAGE_HOLE",$sformatf("address class=%0d wr=%0d",a,d),UVM_LOW)
+        for(int a=0;a<8;a++) for(int m=0;m<16;m++)
+          if(!reg_mask_hits[a*16+m]) `uvm_info("COVERAGE_HOLE",$sformatf("register=%0d mask=%0h",a,m),UVM_LOW)
+        for(int w=0;w<4;w++) for(int d=0;d<2;d++)
+          if(!wait_dir_hits[w*2+d]) `uvm_info("COVERAGE_HOLE",$sformatf("waits=%0d wr=%0d",w,d),UVM_LOW)
+        for(int e=0;e<2;e++) if(!response_hits[e]) `uvm_info("COVERAGE_HOLE",$sformatf("PSLVERR=%0d",e),UVM_LOW)
+        `uvm_error("COVERAGE","APB coverage closure failed")
+      end
     endfunction
   endclass
 
