@@ -31,12 +31,12 @@ Baseline UVM (19 December): 318 transactions expected; see expanded test count b
 
 ## Not in scope
 
-Multi-slave decode, APB5 user/wakeup signals, protection access enforcement, mid-transfer reset, faults/negative protocol injection, formal proofs, UVM RAL and code-coverage closure. These are suitable extension exercises.
+Multi-slave decode, APB5 user/wakeup signals, protection access enforcement, mid-transfer reset, faults/negative protocol injection, formal proofs, UVM RAL. These are suitable extension exercises.
 
 ## Expanded functional coverage closure (31 December 2026)
 
 The original 318-transfer run reported on 19 December remains archived and unchanged.
-The expanded UVM sequence expects **679 completed bus transfers** per seed.
+The functional-coverage-only expansion recorded **679 completed bus transfers** per seed; the subsequent RTL code-coverage closure regression below expects 719.
 
 | Requirement | Required unique bins | Directed stimulus |
 |---|---:|---|
@@ -60,3 +60,6 @@ RTL code coverage are not claimed. Results for this expanded regression must
 come from actual simulation.
 
 **Measured result:** both seeds achieved closure. See the [31 December regression evidence](../results/functional-coverage-2026-12-31.md).
+
+## RTL code-coverage closure
+The modern Verilator workflow collects RTL-only line/basic-block, branch and directional toggle points (minimum one hit), retaining all recorded design points in denominators, and compares point identities and merged counts across both seeds. The baseline missed seven input transitions. Targeted legal reads/writes with all eight PPROT values check the DUT's ignored-attribute contract and require all 16 PPROT × direction combinations. After known nonzero values are checked in all eight registers, reset is reasserted at idle and all eight zeroed registers are read back. The scoreboard requires 719 completions and two observed reset assertions. See [actual measured closure](../results/rtl-code-coverage-2026-12-31.md). The separate RTL stalled-transfer reset test remains unchanged.
