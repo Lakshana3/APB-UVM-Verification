@@ -5,6 +5,7 @@ interface apb_if(input logic PCLK, PRESETn);
   logic [31:0] PWDATA, PRDATA;
   logic [3:0] PSTRB;
   logic [2:0] PPROT;
+  logic reset_req=0; // Testbench-only request; top owns PRESETn.
   // The driver drives on falling edges; the DUT and monitor sample on rising edges.
   // Single-peripheral assumptions: PENABLE is low when PSEL is low.
   a_enable: assert property (@(posedge PCLK) disable iff (!PRESETn)
