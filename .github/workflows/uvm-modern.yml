@@ -3,6 +3,8 @@ on:
   push:
     paths:
       - '.github/workflows/uvm-modern.yml'
+      - 'tb/**'
+      - 'rtl/**'
   workflow_dispatch:
 permissions:
   contents: read
@@ -26,17 +28,22 @@ jobs:
       - name: Run class-based UVM regression and validate result
         run: |
           set -euo pipefail
-          ./obj_dir/Vtop +verilator+seed+42 +ntb_random_seed=42 | tee uvm.log
-          grep -Eq 'UVM_ERROR[[:space:]]*:[[:space:]]*0([[:space:]]|$)' uvm.log
-          grep -Eq 'UVM_FATAL[[:space:]]*:[[:space:]]*0([[:space:]]|$)' uvm.log
-          grep -F 'Observed 318 completed transactions' uvm.log
-          grep -E 'Functional coverage=[0-9]+([.][0-9]+)?%' uvm.log
+          for seed in 42 20261231; do
+            log="uvm-${seed}.log"
+            ./obj_dir/Vtop +verilator+seed+${seed} +ntb_random_seed=${seed} | tee "$log"
+            if [ -f coverage.dat ]; then mv coverage.dat "coverage-${seed}.dat"; fi
+            grep -Eq 'UVM_ERROR[[:space:]]*:[[:space:]]*0([[:space:]]|$)' "$log"
+            grep -Eq 'UVM_FATAL[[:space:]]*:[[:space:]]*0([[:space:]]|$)' "$log"
+            grep -E 'Functional coverage=100\.?0*% register-mask coverage=100\.?0*%' "$log"
+            grep -E 'address_direction=20/20 register_strobe=128/128 wait_direction=8/8 responses=2/2' "$log"
+            grep -F 'Observed 679 completed transactions' "$log"
+          done
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: uvm-regression-log
           path: |
-            uvm.log
-            coverage.dat
+            uvm-*.log
+            coverage-*.dat
           if-no-files-found: ignore
           retention-days: 14
